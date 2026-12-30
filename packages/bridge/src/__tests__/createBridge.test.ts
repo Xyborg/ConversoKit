@@ -64,3 +64,33 @@ describe('createBridge', () => {
     expect(headers['x-conversokit-consent']).toContain('analytics');
   });
 });
+
+it('tracks system and legacy context changes until close', async () => {
+  const media = Object.assign(new EventTarget(), { matches: true });
+  vi.stubGlobal('matchMedia', () => media);
+  window.openai = { locale: 'es', displayMode: 'inline' };
+  const bridge = createBridge();
+  try {
+    await bridge.connect();
+    expect(bridge.getHostContext()).toEqual({
+      theme: 'dark',
+      locale: 'es',
+      displayMode: 'inline'
+    });
+    media.matches = false;
+    media.dispatchEvent(new Event('change'));
+    expect(bridge.getHostContext().theme).toBe('light');
+    window.dispatchEvent(
+      new CustomEvent('openai:set_globals', { detail: { globals: { theme: 'dark' } } })
+    );
+    expect(bridge.getHostContext()).toMatchObject({ theme: 'dark', locale: 'es' });
+    await bridge.close();
+    window.dispatchEvent(
+      new CustomEvent('openai:set_globals', { detail: { globals: { theme: 'light' } } })
+    );
+    expect(bridge.getHostContext().theme).toBe('dark');
+  } finally {
+    delete window.openai;
+    vi.unstubAllGlobals();
+  }
+});

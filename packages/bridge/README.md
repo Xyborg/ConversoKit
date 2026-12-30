@@ -22,3 +22,19 @@ await bridge.openLink('https://example.com/checkout');
 Options include `baseUrl`, `mode` (`auto`, `mcp`, `local`), `consent`, `sessionId`, and a local-development `apiKey`. Use `mode="local"` for non-MCP embedded previews. Never embed server API keys in a hosted widget. `ConsentBanner` acceptance is forwarded automatically; `bridge.setConsent(record)` supports custom consent UIs. A correlation session ID is not authentication.
 
 For non-React usage call `bridge.connect()` and `bridge.close()` yourself. See [MCP basics](https://github.com/Xyborg/ConversoKit/blob/main/docs/mcp-basics.md).
+
+## Host context and tool results
+
+Inside `BridgeProvider`, use `const { theme, locale, displayMode } = useHostContext()`.
+The hook follows MCP Apps context changes or legacy OpenAI globals. When the host
+omits the theme, it follows the system color scheme. Outside React, await
+`bridge.connect()`, read `bridge.getHostContext()` and subscribe with
+`bridge.onEvent` for `host-context-changed`.
+
+`bridge.getToolMeta()` returns widget metadata from the latest successful host
+result or tool call. Read it alongside `useToolOutput()` for an incoming result
+or immediately after a sequential `callTool`. Avoid concurrent calls when
+relying on this shared snapshot.
+
+Keep the root and its children sized to content. A viewport-height minimum can
+prevent the iframe from shrinking when a shorter result arrives.

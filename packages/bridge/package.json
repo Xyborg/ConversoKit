@@ -1,6 +1,6 @@
 {
   "name": "@conversokit/bridge",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "MCP Apps widget bridge with React bindings and local REST development support.",
   "license": "Apache-2.0",
   "keywords": [

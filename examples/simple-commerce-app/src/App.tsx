@@ -50,7 +50,10 @@ const Catalog: React.FC = () => {
       {error && <CTABanner title="Error" description={error} variant="danger" />}
       {stage === 'browse' && (
         <>
-          <ProductCarousel items={items} />
+          <ProductCarousel
+            items={items}
+            onOpenLink={(url) => void bridge.openLink(url).catch(console.error)}
+          />
           {items[0] && (
             <AddToCartPanel
               product={items[0]}
@@ -80,10 +83,7 @@ const Catalog: React.FC = () => {
 
 const App: React.FC = () => (
   <BridgeProvider baseUrl="http://localhost:3000">
-    <ThemeProvider
-      theme={commerceTheme}
-      style={{ minHeight: '100vh', padding: 'var(--ck-spacing-4)' }}
-    >
+    <ThemeProvider theme={commerceTheme} style={{ padding: 'var(--ck-spacing-4)' }}>
       <ConsentBanner scopes={['analytics']}>
         <Catalog />
       </ConsentBanner>

@@ -1,14 +1,11 @@
 import React from 'react';
 import { z } from 'zod';
-import {
-  productSchema,
-  defaultWidgetConfig,
-  type WidgetMeta
-} from '@conversokit/shared';
+import { productSchema, defaultWidgetConfig, type WidgetMeta } from '@conversokit/shared';
 import { ProductCard, type ProductCardProps } from './ProductCard.js';
 
 export interface ProductCarouselProps {
   items: ProductCardProps[];
+  onOpenLink?: (url: string) => void;
   onItemAction?: (item: ProductCardProps) => void;
 }
 
@@ -27,18 +24,23 @@ const itemStyle: React.CSSProperties = {
 
 export const ProductCarousel: React.FC<ProductCarouselProps> = ({
   items,
+  onOpenLink,
   onItemAction
 }) => {
   return (
     <div style={wrapperStyle}>
-      {items.map((item) => (
-        <div key={item.id} style={itemStyle}>
-          <ProductCard
-            {...item}
-            onAction={onItemAction ? () => onItemAction(item) : item.onAction}
-          />
-        </div>
-      ))}
+      {items.map((item) => {
+        const { url } = item;
+        const open = url && onOpenLink ? () => onOpenLink(url) : undefined;
+        return (
+          <div key={item.id} style={itemStyle}>
+            <ProductCard
+              {...item}
+              onAction={onItemAction ? () => onItemAction(item) : (item.onAction ?? open)}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 };

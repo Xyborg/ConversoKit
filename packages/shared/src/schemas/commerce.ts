@@ -4,6 +4,8 @@ export const productSchema = z.object({
   id: z.string(),
   title: z.string(),
   subtitle: z.string().optional(),
+  url: z.string().url().optional(),
+  ctaLabel: z.string().optional(),
   imageUrl: z.string().url().optional(),
   price: z.string().optional(),
   badge: z.string().optional(),

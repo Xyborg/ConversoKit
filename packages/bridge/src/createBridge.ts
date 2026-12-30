@@ -4,6 +4,7 @@ import type {
   Bridge,
   BridgeEventHandler,
   BridgeOptions,
+  HostContext,
   ToolInput,
   ToolOutput
 } from './types.js';
@@ -17,6 +18,22 @@ export function createBridge(options: BridgeOptions = {}): Bridge {
   let app: App | undefined;
   let ready: Promise<void> | undefined;
   let output: unknown;
+  let toolMeta: Record<string, unknown> | undefined;
+  let media: MediaQueryList | undefined;
+  let host: HostContext = {};
+  let snapshot: HostContext = {};
+  function refreshContext() {
+    const theme = host.theme ?? (media ? (media.matches ? 'dark' : 'light') : undefined);
+    const { locale, displayMode } = host;
+    if (
+      snapshot.theme === theme &&
+      snapshot.locale === locale &&
+      snapshot.displayMode === displayMode
+    )
+      return;
+    snapshot = { theme, locale, displayMode };
+    emit('host-context-changed', snapshot);
+  }
   let consent = options.consent;
   let closed = false;
   let resizeObserver: ResizeObserver | undefined;
@@ -48,9 +65,13 @@ export function createBridge(options: BridgeOptions = {}): Bridge {
     }
     return result;
   }
-  function receive(result: unknown) {
+  function resultMeta(result: unknown) {
+    return (result as { _meta?: Record<string, unknown> } | null)?._meta;
+  }
+  function receive(result: unknown, meta = resultMeta(result)) {
     try {
       output = unwrap(result);
+      toolMeta = meta;
       emit('tool-result', output);
     } catch (error) {
       emit('error', error);
@@ -60,30 +81,50 @@ export function createBridge(options: BridgeOptions = {}): Bridge {
     const parsed = consentRecordSchema.safeParse((event as CustomEvent).detail);
     if (parsed.success) consent = parsed.data;
   }
-  function globalsChanged() {
-    if (window.openai?.toolOutput !== undefined) receive(window.openai.toolOutput);
+  function globalsChanged(event?: Event) {
+    const globals = (event as CustomEvent | undefined)?.detail?.globals ?? window.openai;
+    if (!globals) return;
+    if (!useMcp && mode !== 'local') {
+      host = { ...host, ...globals };
+      refreshContext();
+    }
+    if (globals.toolOutput !== undefined)
+      receive(
+        globals.toolOutput,
+        globals.toolResponseMetadata ?? window.openai?.toolResponseMetadata
+      );
   }
   function connect(): Promise<void> {
     if (closed) return Promise.reject(new BridgeError('Bridge is closed', 410));
     if (ready) return ready;
     if (typeof window !== 'undefined') {
+      media = window.matchMedia?.('(prefers-color-scheme: dark)');
+      media?.addEventListener?.('change', refreshContext);
+      refreshContext();
       window.addEventListener('openai:set_globals', globalsChanged);
       window.addEventListener('conversokit:consent', consentChanged);
       globalsChanged();
     }
     if (useMcp) {
       app = new App(
-        { name: 'conversokit-widget', version: '0.2.0' },
+        { name: 'conversokit-widget', version: '0.3.0' },
         {},
         { autoResize: false }
       );
-      app.ontoolresult = receive;
+      app.ontoolresult = (result) => receive(result);
+      app.onhostcontextchanged = (changes) => {
+        host = { ...host, ...changes };
+        refreshContext();
+      };
       ready = app
         .connect(options.transport, {
           timeout: options.connectTimeoutMs ?? 15000
         })
         .then(() => {
-          if (closed || typeof ResizeObserver === 'undefined') return;
+          if (closed) return;
+          host = app!.getHostContext() ?? {};
+          refreshContext();
+          if (typeof ResizeObserver === 'undefined') return;
           const resize = () => {
             if (closed) return;
             if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame);
@@ -92,7 +133,9 @@ export function createBridge(options: BridgeOptions = {}): Bridge {
               if (!closed)
                 void app!
                   .sendSizeChanged({
-                    height: document.documentElement.scrollHeight,
+                    height: Math.ceil(
+                      document.documentElement.getBoundingClientRect().height
+                    ),
                     width: document.documentElement.clientWidth
                   })
                   .catch((error) => {
@@ -130,20 +173,22 @@ export function createBridge(options: BridgeOptions = {}): Bridge {
     const currentConsent = readConsent();
     let result: unknown;
     if (app) {
-      result = unwrap(
-        await app.callServerTool({
-          name,
-          arguments: input,
-          _meta: {
-            'conversokit/context': {
-              sessionId,
-              ...(currentConsent ? { consent: currentConsent } : {})
-            }
+      const response = await app.callServerTool({
+        name,
+        arguments: input,
+        _meta: {
+          'conversokit/context': {
+            sessionId,
+            ...(currentConsent ? { consent: currentConsent } : {})
           }
-        })
-      );
+        }
+      });
+      result = unwrap(response);
+      toolMeta = resultMeta(response);
     } else if (legacy()) {
-      result = unwrap(await window.openai!.callTool!(name, input));
+      const response = await window.openai!.callTool!(name, input);
+      result = unwrap(response);
+      toolMeta = resultMeta(response);
     } else {
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
@@ -189,6 +234,8 @@ export function createBridge(options: BridgeOptions = {}): Bridge {
       consent = value;
     },
     getToolOutput: () => output,
+    getHostContext: () => snapshot,
+    getToolMeta: () => toolMeta,
     async getSession() {
       if (!useMcp && legacy() && window.openai?.getSession)
         return window.openai.getSession();
@@ -206,6 +253,7 @@ export function createBridge(options: BridgeOptions = {}): Bridge {
     isHostBridge: () => useMcp || legacy(),
     async close() {
       closed = true;
+      media?.removeEventListener?.('change', refreshContext);
       resizeObserver?.disconnect();
       if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame);
       if (typeof window !== 'undefined') {

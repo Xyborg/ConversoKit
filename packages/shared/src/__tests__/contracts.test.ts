@@ -14,6 +14,17 @@ describe('shared contracts', () => {
     }
   });
 
+  it('preserves product links and rejects malformed URLs', () => {
+    const item = {
+      id: '1',
+      title: 'Book',
+      url: 'https://shop.example/book',
+      ctaLabel: 'Buy'
+    };
+    expect(productSchema.parse(item)).toEqual(item);
+    expect(productSchema.safeParse({ ...item, url: 'invalid' }).success).toBe(false);
+  });
+
   it('defaultWidgetConfig has the three required slots', () => {
     expect(defaultWidgetConfig.permissions).toBeDefined();
     expect(defaultWidgetConfig.appearance).toBeDefined();

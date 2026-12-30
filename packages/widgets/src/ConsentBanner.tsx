@@ -66,12 +66,15 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
     setRecord(next);
   };
 
+  // Fixed elements do not contribute to the content height reported to an iframe host.
+  const embedded = typeof window !== 'undefined' && window.parent !== window;
   return (
     <div
       role="dialog"
       aria-live="polite"
       style={{
-        position: 'fixed',
+        position: embedded ? 'static' : 'fixed',
+        marginTop: embedded ? 'var(--ck-spacing-4)' : undefined,
         inset: 'auto 16px 16px 16px',
         zIndex: 9999,
         backgroundColor: 'var(--ck-surface)',

@@ -1,5 +1,15 @@
 # widget-ui
 
+## 0.1.3
+
+### Patch Changes
+
+- Updated dependencies
+- Updated dependencies
+  - @conversokit/shared@0.3.0
+  - @conversokit/bridge@0.3.0
+  - @conversokit/widgets@0.2.0
+
 ## 0.1.2
 
 ### Patch Changes

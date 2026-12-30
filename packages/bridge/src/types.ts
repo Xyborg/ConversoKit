@@ -29,7 +29,15 @@ export interface BridgeOptions {
 export type ToolInput<T extends Tool> = z.infer<T['inputSchema']>;
 export type ToolOutput<T extends Tool> = z.infer<T['outputSchema']>;
 
+export interface HostContext {
+  theme?: 'light' | 'dark';
+  locale?: string;
+  displayMode?: string;
+}
+
 export interface Bridge {
+  getHostContext(): HostContext;
+  getToolMeta(): Record<string, unknown> | undefined;
   connect(): Promise<void>;
   close(): Promise<void>;
   openLink(url: string): Promise<void>;
@@ -44,7 +52,8 @@ export interface Bridge {
   isHostBridge(): boolean;
 }
 
-export interface OpenAiHostBridge {
+export interface OpenAiHostBridge extends HostContext {
+  toolResponseMetadata?: Record<string, unknown>;
   toolOutput?: unknown;
   openExternal?: (options: { href: string }) => void | Promise<void>;
   callTool?: (name: string, input: unknown) => Promise<unknown>;

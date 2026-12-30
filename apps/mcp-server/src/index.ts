@@ -112,7 +112,7 @@ app.post('/tools/:name', async (req, res) => {
 app.use(
   createMcpRouter({
     name: 'conversokit',
-    version: '0.2.0',
+    version: '0.3.0',
     tools,
     context: buildContext,
     allowedOrigins: (process.env.MCP_ALLOWED_ORIGINS ?? '').split(',').filter(Boolean),

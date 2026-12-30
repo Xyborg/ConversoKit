@@ -4,6 +4,7 @@ import React, {
   useMemo,
   useEffect,
   useRef,
+  useSyncExternalStore,
   useState
 } from 'react';
 import { createBridge } from './createBridge.js';
@@ -77,4 +78,16 @@ export function useToolOutput<T = unknown>(): T | undefined {
     });
   }, [bridge]);
   return output;
+}
+
+export function useHostContext() {
+  const bridge = useBridge();
+  const subscribe = useMemo(
+    () => (notify: () => void) =>
+      bridge.onEvent((event) => {
+        if (event.type === 'host-context-changed') notify();
+      }),
+    [bridge]
+  );
+  return useSyncExternalStore(subscribe, bridge.getHostContext, bridge.getHostContext);
 }

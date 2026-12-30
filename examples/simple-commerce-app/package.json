@@ -1,6 +1,6 @@
 {
   "name": "example-simple-commerce-app",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "type": "module",
   "description": "Runnable commerce example: 6-item coffee catalog + Stripe (or Mock) checkout.",

@@ -1,6 +1,6 @@
 {
   "name": "@conversokit/shared",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Shared Zod schemas, TypeScript types, and example fixtures consumed by every other ConversoKit package.",
   "license": "Apache-2.0",
   "keywords": [

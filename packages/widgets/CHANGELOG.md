@@ -1,5 +1,16 @@
 # @conversokit/widgets
 
+## 0.2.0
+
+### Minor Changes
+
+- Support product URLs in ProductCardProps and an optional onOpenLink callback in ProductCarousel (#16).
+
+### Patch Changes
+
+- Updated dependencies
+  - @conversokit/shared@0.3.0
+
 ## 0.1.3
 
 ### Patch Changes

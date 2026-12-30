@@ -107,7 +107,7 @@ export function createBridge(options: BridgeOptions = {}): Bridge {
     }
     if (useMcp) {
       app = new App(
-        { name: 'conversokit-widget', version: '0.2.0' },
+        { name: 'conversokit-widget', version: '0.3.0' },
         {},
         { autoResize: false }
       );

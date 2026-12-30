@@ -1,5 +1,12 @@
 # @conversokit/integrations
 
+## 0.1.4
+
+### Patch Changes
+
+- Updated dependencies
+  - @conversokit/shared@0.3.0
+
 ## 0.1.3
 
 ### Patch Changes

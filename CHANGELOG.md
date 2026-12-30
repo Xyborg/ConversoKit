@@ -2,6 +2,18 @@
 
 All notable changes to ConversoKit will be documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] — Unreleased
+
+### Added
+- Tool titles, host registration metadata, invocation labels and per-call metadata (#8, #11, #13).
+- Widget origins, CSP aliases and external link destinations for ChatGPT (#9, #10).
+- Custom model text with `toModel` and separate widget results with `ctx.setWidgetMeta` (#12).
+- Reactive theme, locale and display mode via `useHostContext` (#15).
+- Optional product links and action labels in the commerce template (#16).
+
+### Fixed
+- Embedded widgets can shrink after short results arrive. Remove viewport-height minimums from existing templates to use this fix (#14).
+
 ## [0.1.1] — 2026-05-10
 
 ### Added

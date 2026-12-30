@@ -1,5 +1,14 @@
 # mcp-server
 
+## 0.1.3
+
+### Patch Changes
+
+- Updated dependencies
+  - @conversokit/shared@0.3.0
+  - @conversokit/mcp@0.3.0
+  - @conversokit/integrations@0.1.4
+
 ## 0.1.2
 
 ### Patch Changes

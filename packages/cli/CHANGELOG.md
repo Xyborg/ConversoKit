@@ -1,5 +1,13 @@
 # conversokit
 
+## 0.3.0
+
+### Minor Changes
+
+- Support tool titles, status labels, registration and call metadata, widget domains and CSP. Use toModel for custom text and ctx.setWidgetMeta for widget-only results (#8–#13).
+
+  Size embedded widgets to their content and expose reactive host context through useHostContext (#14–#15). Commerce cards support product URLs and custom action labels (#16).
+
 ## 0.2.0
 
 ### Minor Changes

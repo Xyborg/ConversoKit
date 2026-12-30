@@ -432,7 +432,13 @@ const App: React.FC = () => {
               value={themeName}
               onChange={(e) => setThemeName(e.target.value)}
               style={{
-                padding: '6px 8px',
+                appearance: 'none',
+                padding: '8px 36px 8px 12px',
+                backgroundImage:
+                  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23808791' stroke-width='1.6'/%3E%3C/svg%3E\")",
+                backgroundRepeat: 'no-repeat',
+                backgroundPosition: 'right 12px center',
+                backgroundSize: '14px',
                 borderRadius: 'var(--ck-radius-sm)',
                 border: '1px solid var(--ck-border)',
                 backgroundColor: 'var(--ck-surface)',
@@ -451,6 +457,7 @@ const App: React.FC = () => {
         <nav
           style={{
             display: 'flex',
+            flexWrap: 'wrap',
             gap: 'var(--ck-spacing-2)',
             marginBottom: 'var(--ck-spacing-4)'
           }}

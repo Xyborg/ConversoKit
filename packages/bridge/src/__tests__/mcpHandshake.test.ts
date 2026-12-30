@@ -14,7 +14,8 @@ it('initializes MCP Apps even when window.openai exists, delivers results and fo
   const host = new AppBridge(
     null,
     { name: 'test-host', version: '1' },
-    { serverTools: {}, openLinks: {} }
+    { serverTools: {}, openLinks: {} },
+    { hostContext: { theme: 'dark', locale: 'es', displayMode: 'inline' } }
   );
   const size = vi.fn();
   host.onsizechange = size;
@@ -47,8 +48,26 @@ it('initializes MCP Apps even when window.openai exists, delivers results and fo
       expect(size.mock.calls[0]?.[0]).toMatchObject({ height: 200 })
     );
     expect(bridge.getToolOutput()).toEqual({ initial: true });
+    expect(bridge.getHostContext()).toEqual({
+      theme: 'dark',
+      locale: 'es',
+      displayMode: 'inline'
+    });
+    host.setHostContext({ theme: 'light', locale: 'de', displayMode: 'fullscreen' });
+    await vi.waitFor(() =>
+      expect(bridge.getHostContext()).toEqual({
+        theme: 'light',
+        locale: 'de',
+        displayMode: 'fullscreen'
+      })
+    );
     await host.sendToolInput({ arguments: {} });
-    await host.sendToolResult({ content: [], structuredContent: { products: [1] } });
+    await host.sendToolResult({
+      content: [],
+      _meta: { cards: [1] },
+      structuredContent: { products: [1] }
+    });
+    expect(bridge.getToolMeta()).toEqual({ cards: [1] });
     expect(bridge.getToolOutput()).toEqual({ products: [1] });
     expect(await bridge.callTool('search_products', {})).toEqual({ items: ['one'] });
     expect(call.mock.calls[0][0]).toMatchObject({

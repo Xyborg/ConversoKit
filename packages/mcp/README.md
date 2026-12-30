@@ -40,3 +40,38 @@ node packages/bridge/host-test/serve.mjs /absolute/path/to/generated-scaffolds
 ```
 
 Open `http://localhost:5174`. This is a local test host using the official `AppBridge`, not a ChatGPT or Claude account test. Its iframe denies same-origin storage, and checkout links are logged rather than opened. Only use disposable generated demos with mock providers.
+
+## Host metadata and output in 0.3
+
+Set `title` on a tool to populate both MCP title fields. An explicit
+`annotations.title` wins for the annotation. Use `status: { invoking, invoked }`
+for ChatGPT progress labels (64 characters each) and `meta` for custom registration
+keys. Explicit metadata takes precedence over defaults.
+
+Inside a handler, read `ctx.meta?.['openai/locale']` for a language hint.
+Session correlation prefers the ConversoKit session, then `openai/session`, then
+the request context. Treat all call metadata and session IDs as untrusted.
+
+```ts
+// Inside defineTool, with outputSchema: z.object({ count: z.number() })
+async handler(input, ctx) {
+  const cards = await search(input);
+  ctx.setWidgetMeta?.({ cards });
+  return { count: cards.length };
+},
+toModel: ({ count }) => `Found ${count} products.`
+```
+
+Only the returned object is validated as structured content. The MCP result's
+`_meta` carries the cards separately. REST returns only the validated output.
+Without `toModel`, text remains the JSON output. Strings pass through verbatim,
+and other JSON values are serialized.
+
+For ChatGPT, set the widget's `domain` to an origin such as
+`https://shop.example`. The adapter passes the value through as `ui.domain` and
+`openai/widgetDomain`. Choose the value for the target host. Set
+`csp.connectDomains`, `csp.resourceDomains` and optional `csp.frameDomains`
+once for both CSP formats. `linkDomains` maps to ChatGPT's
+`openai/widgetCSP.redirect_domains` for trusted external destinations.
+Other hosts may still prompt before opening a link.
+See the [Apps SDK reference](https://developers.openai.com/apps-sdk/reference).

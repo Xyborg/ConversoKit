@@ -14,6 +14,8 @@ export interface WidgetResource {
   name: string;
   /** Read on demand so development rebuilds do not require a server restart. */
   html: () => string | Promise<string>;
+  domain?: string;
+  linkDomains?: string[];
   csp?: {
     connectDomains?: string[];
     resourceDomains?: string[];
@@ -61,15 +63,49 @@ const clientContextSchema = z.object({
   sessionId: z.string().min(1).max(200).optional(),
   consent: consentRecordSchema.optional()
 });
-function withClientContext(ctx: ToolContext, metadata: unknown): ToolContext {
-  const parsed = clientContextSchema.safeParse(metadata);
-  if (!parsed.success) return ctx;
-  // Client metadata is only a correlation ID and a consent assertion, never identity/auth.
+function withClientContext(
+  ctx: ToolContext,
+  meta?: Record<string, unknown>
+): ToolContext {
+  const parsed = clientContextSchema.safeParse(meta?.['conversokit/context']);
+  const hostSession = z.string().min(1).max(200).safeParse(meta?.['openai/session']);
+  // Client identifiers are for correlation only. Authentication stays server-owned.
   return {
     ...ctx,
-    sessionId: parsed.data.sessionId ?? ctx.sessionId,
-    consent: ctx.consent ?? parsed.data.consent
+    meta,
+    sessionId: parsed.data?.sessionId ?? hostSession.data ?? ctx.sessionId,
+    consent: ctx.consent ?? parsed.data?.consent
   };
+}
+
+function widgetMetadata({ domain, csp = {}, linkDomains }: WidgetResource) {
+  return {
+    ui: { csp, ...(domain ? { domain } : {}) },
+    ...(domain ? { 'openai/widgetDomain': domain } : {}),
+    'openai/widgetCSP': {
+      resource_domains: csp.resourceDomains ?? [],
+      connect_domains: csp.connectDomains ?? [],
+      ...(csp.frameDomains ? { frame_domains: csp.frameDomains } : {}),
+      ...(linkDomains ? { redirect_domains: linkDomains } : {})
+    }
+  };
+}
+
+function toolMetadata(tool: Tool) {
+  if (!tool.widget && !tool.status && !tool.meta) return undefined;
+  const meta = { ...tool.meta };
+  if (tool.widget) {
+    const ui = meta.ui;
+    meta.ui = { resourceUri: tool.widget, ...(ui && typeof ui === 'object' ? ui : {}) };
+    meta['openai/outputTemplate'] ??= tool.widget;
+  }
+  if (tool.status) {
+    for (const key of ['invoking', 'invoked'] as const)
+      meta['openai/toolInvocation/' + key] ??= Array.from(tool.status[key])
+        .slice(0, 64)
+        .join('');
+  }
+  return meta;
 }
 
 export function createMcpServer(options: McpOptions, context: ToolContext) {
@@ -82,7 +118,7 @@ export function createMcpServer(options: McpOptions, context: ToolContext) {
           uri: widget.uri,
           mimeType: RESOURCE_MIME_TYPE,
           text: await widget.html(),
-          _meta: { ui: { csp: widget.csp ?? {} } }
+          _meta: widgetMetadata(widget)
         }
       ]
     }));
@@ -99,27 +135,30 @@ export function createMcpServer(options: McpOptions, context: ToolContext) {
     server.registerTool(
       tool.name,
       {
+        title: tool.title,
         description: tool.description,
         inputSchema: tool.inputSchema,
         outputSchema: tool.outputSchema,
-        annotations: tool.annotations,
-        ...(tool.widget
-          ? {
-              _meta: {
-                ui: { resourceUri: tool.widget },
-                'openai/outputTemplate': tool.widget
-              }
-            }
-          : {})
+        annotations: tool.title
+          ? { ...tool.annotations, title: tool.annotations?.title ?? tool.title }
+          : tool.annotations,
+        _meta: toolMetadata(tool)
       },
       async (input, extra) => {
         try {
-          const ctx = withClientContext(context, extra._meta?.['conversokit/context']);
+          const ctx = withClientContext(context, extra._meta);
+          let widgetMeta = {};
+          ctx.setWidgetMeta = (fields) => {
+            widgetMeta = { ...widgetMeta, ...fields };
+          };
           const output = (await executeTool(tool, input, ctx)) as Record<string, unknown>;
+          const model = tool.toModel ? await tool.toModel(output) : output;
+          const text =
+            typeof model === 'string' ? model : (JSON.stringify(model) ?? 'null');
           return {
             structuredContent: output,
-            content: [{ type: 'text' as const, text: JSON.stringify(output) }],
-            _meta: { 'conversokit/toolName': tool.name }
+            content: [{ type: 'text' as const, text }],
+            _meta: { ...widgetMeta, 'conversokit/toolName': tool.name }
           };
         } catch (error) {
           return {
@@ -149,13 +188,11 @@ export function createMcpRouter(options: McpOptions): Router {
     }
     if (req.method !== 'POST') {
       res.setHeader('Allow', 'POST');
-      res
-        .status(405)
-        .json({
-          jsonrpc: '2.0',
-          id: null,
-          error: { code: -32000, message: 'Method not allowed' }
-        });
+      res.status(405).json({
+        jsonrpc: '2.0',
+        id: null,
+        error: { code: -32000, message: 'Method not allowed' }
+      });
       return;
     }
     let server: McpServer | undefined;
@@ -178,13 +215,11 @@ export function createMcpRouter(options: McpOptions): Router {
     } catch (error) {
       console.error('MCP request failed', error);
       if (!res.headersSent)
-        res
-          .status(500)
-          .json({
-            jsonrpc: '2.0',
-            id: null,
-            error: { code: -32603, message: 'Internal server error' }
-          });
+        res.status(500).json({
+          jsonrpc: '2.0',
+          id: null,
+          error: { code: -32603, message: 'Internal server error' }
+        });
     }
   });
   return router;

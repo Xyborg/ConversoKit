@@ -31,11 +31,26 @@ describe('widget render smoke tests', () => {
     }
   });
 
+  it('only shows a link action for a linked product', () => {
+    const openLink = vi.fn();
+    const item = {
+      id: 'linked',
+      title: 'Book',
+      url: 'https://shop.example/book',
+      ctaLabel: 'Buy book'
+    };
+    const { getByRole, queryByText, unmount } = render(
+      <ProductCarousel items={[item, EXAMPLE_PRODUCTS[0]]} onOpenLink={openLink} />
+    );
+    fireEvent.click(getByRole('button', { name: 'Buy book' }));
+    expect(openLink).toHaveBeenCalledWith(item.url);
+    expect(queryByText('View')).toBeNull();
+    unmount();
+  });
+
   it('CheckoutSummary fires onCheckout', () => {
     const handler = vi.fn();
-    render(
-      <CheckoutSummary summary={EXAMPLE_CHECKOUT_SUMMARY} onCheckout={handler} />
-    );
+    render(<CheckoutSummary summary={EXAMPLE_CHECKOUT_SUMMARY} onCheckout={handler} />);
     fireEvent.click(screen.getByText('Checkout'));
     expect(handler).toHaveBeenCalled();
   });
@@ -65,9 +80,7 @@ describe('widget render smoke tests', () => {
 
   it('TimeSlotSelector emits selected slot', () => {
     const handler = vi.fn();
-    render(
-      <TimeSlotSelector slots={EXAMPLE_AVAILABILITY.slots} onSelect={handler} />
-    );
+    render(<TimeSlotSelector slots={EXAMPLE_AVAILABILITY.slots} onSelect={handler} />);
     const available = EXAMPLE_AVAILABILITY.slots.find((s) => s.available)!;
     fireEvent.click(screen.getAllByRole('button')[0]);
     expect(handler).toHaveBeenCalledWith(available);
@@ -96,9 +109,7 @@ describe('widget render smoke tests', () => {
 
   it('LeadCaptureForm submits values', async () => {
     const handler = vi.fn();
-    render(
-      <LeadCaptureForm step={EXAMPLE_LEAD_FORM.steps[0]} onSubmit={handler} />
-    );
+    render(<LeadCaptureForm step={EXAMPLE_LEAD_FORM.steps[0]} onSubmit={handler} />);
     fireEvent.change(screen.getByLabelText(/Name/i), {
       target: { value: 'Alex' }
     });
@@ -114,9 +125,9 @@ describe('widget render smoke tests', () => {
     const handler = vi.fn();
     render(<MultiStepForm form={EXAMPLE_LEAD_FORM} onComplete={handler} />);
     expect(screen.getByText(EXAMPLE_LEAD_FORM.title)).toBeTruthy();
-    expect(
-      screen.getAllByText(EXAMPLE_LEAD_FORM.steps[0].title).length
-    ).toBeGreaterThan(0);
+    expect(screen.getAllByText(EXAMPLE_LEAD_FORM.steps[0].title).length).toBeGreaterThan(
+      0
+    );
   });
 
   it('CTABanner fires primary action', () => {

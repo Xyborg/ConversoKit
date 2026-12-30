@@ -48,7 +48,10 @@ const Catalog: React.FC = () => {
 
   return (
     <>
-      <ProductCarousel items={items} />
+      <ProductCarousel
+        items={items}
+        onOpenLink={(url) => void bridge.openLink(url).catch(console.error)}
+      />
       {items[0] && (
         <AddToCartPanel
           product={items[0]}
@@ -67,10 +70,7 @@ const Catalog: React.FC = () => {
 
 const App: React.FC = () => (
   <BridgeProvider baseUrl="http://localhost:3000">
-    <ThemeProvider
-      theme={commerceTheme}
-      style={{ padding: 'var(--ck-spacing-4)' }}
-    >
+    <ThemeProvider theme={commerceTheme} style={{ padding: 'var(--ck-spacing-4)' }}>
       <h1>Welcome to {'<% projectName %>'}</h1>
       <CTABanner
         title="Commerce demo"

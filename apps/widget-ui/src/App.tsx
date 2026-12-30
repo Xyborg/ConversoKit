@@ -121,7 +121,10 @@ const CommerceTab: React.FC = () => {
 
   return (
     <div style={sectionStyle}>
-      <ProductCarousel items={items} />
+      <ProductCarousel
+        items={items}
+        onOpenLink={(url) => void bridge.openLink(url).catch(console.error)}
+      />
       {items[0] && (
         <AddToCartPanel
           product={items[0]}
@@ -411,10 +414,7 @@ const App: React.FC = () => {
 
   return (
     <BridgeProvider baseUrl="http://localhost:3000">
-      <ThemeProvider
-        theme={theme}
-        style={{ padding: 'var(--ck-spacing-4)' }}
-      >
+      <ThemeProvider theme={theme} style={{ padding: 'var(--ck-spacing-4)' }}>
         <header
           style={{
             display: 'flex',

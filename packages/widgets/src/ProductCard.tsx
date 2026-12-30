@@ -14,6 +14,7 @@ export interface ProductCardProps {
   price?: string;
   badge?: string;
   rating?: number;
+  url?: string;
   ctaLabel?: string;
   onAction?: () => void;
   config?: WidgetConfig;

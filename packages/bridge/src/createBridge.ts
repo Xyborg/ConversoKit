@@ -92,7 +92,9 @@ export function createBridge(options: BridgeOptions = {}): Bridge {
               if (!closed)
                 void app!
                   .sendSizeChanged({
-                    height: document.documentElement.scrollHeight,
+                    height: Math.ceil(
+                      document.documentElement.getBoundingClientRect().height
+                    ),
                     width: document.documentElement.clientWidth
                   })
                   .catch((error) => {

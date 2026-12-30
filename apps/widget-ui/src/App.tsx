@@ -413,7 +413,7 @@ const App: React.FC = () => {
     <BridgeProvider baseUrl="http://localhost:3000">
       <ThemeProvider
         theme={theme}
-        style={{ minHeight: '100vh', padding: 'var(--ck-spacing-4)' }}
+        style={{ padding: 'var(--ck-spacing-4)' }}
       >
         <header
           style={{

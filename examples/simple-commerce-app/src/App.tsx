@@ -82,7 +82,7 @@ const App: React.FC = () => (
   <BridgeProvider baseUrl="http://localhost:3000">
     <ThemeProvider
       theme={commerceTheme}
-      style={{ minHeight: '100vh', padding: 'var(--ck-spacing-4)' }}
+      style={{ padding: 'var(--ck-spacing-4)' }}
     >
       <ConsentBanner scopes={['analytics']}>
         <Catalog />

@@ -8,7 +8,7 @@ const App: React.FC = () => {
     <BridgeProvider baseUrl="http://localhost:3000">
       <ThemeProvider
         theme={lightTheme}
-        style={{ minHeight: '100vh', padding: 'var(--ck-spacing-4)' }}
+        style={{ padding: 'var(--ck-spacing-4)' }}
       >
         <h1>Welcome to {'<% projectName %>'}</h1>
         <p style={{ color: 'var(--ck-muted)' }}>

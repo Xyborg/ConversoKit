@@ -16,6 +16,13 @@ it('initializes MCP Apps even when window.openai exists, delivers results and fo
     { name: 'test-host', version: '1' },
     { serverTools: {}, openLinks: {} }
   );
+  const size = vi.fn();
+  host.onsizechange = size;
+  const root = document.documentElement;
+  const rect = vi
+    .spyOn(root, 'getBoundingClientRect')
+    .mockReturnValue(new DOMRect(0, 0, 320, 199.3));
+  Object.defineProperty(root, 'scrollHeight', { configurable: true, value: 600 });
   const call = vi.fn(async () => ({
     content: [],
     structuredContent: { items: ['one'] }
@@ -36,6 +43,9 @@ it('initializes MCP Apps even when window.openai exists, delivers results and fo
   await host.connect(a);
   try {
     await bridge.connect();
+    await vi.waitFor(() =>
+      expect(size.mock.calls[0]?.[0]).toMatchObject({ height: 200 })
+    );
     expect(bridge.getToolOutput()).toEqual({ initial: true });
     await host.sendToolInput({ arguments: {} });
     await host.sendToolResult({ content: [], structuredContent: { products: [1] } });
@@ -56,6 +66,8 @@ it('initializes MCP Apps even when window.openai exists, delivers results and fo
   } finally {
     await bridge.close();
     await host.close();
+    rect.mockRestore();
+    Reflect.deleteProperty(root, 'scrollHeight');
     delete window.openai;
     vi.unstubAllGlobals();
   }
